@@ -121,8 +121,8 @@ jobs:
 
           [Download the signed APK / 下載已簽章的 APK]($base/$package)
 
-          For a first installation, verify the installer and run it as root on the router. The installer registers this project's APK signing key system-wide. Future updates can use LuCI → Telegram Notifications → Updates.
-          初次安裝請先核對安裝檔，再於路由器以 root 執行。安裝程式會將專案公鑰加入系統信任清單，日後可用 LuCI「Telegram 推播 → 更新」升級。
+          For a first installation, verify the installer and run it as root on the router. The installer registers this project's APK signing key system-wide. Future updates can use LuCI → Services → Telegram Notifications → Updates.
+          初次安裝請先核對安裝檔，再於路由器以 root 執行。安裝程式會將專案公鑰加入系統信任清單，日後可用 LuCI「Services → Telegram Notifications → 更新」升級。
 
           ~~~sh
           cd /tmp &&

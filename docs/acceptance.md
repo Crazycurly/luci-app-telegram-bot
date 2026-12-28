@@ -16,10 +16,15 @@ Run `python3 scripts/check.py`, `bash scripts/build.sh` and `bash tests/run.sh` 
 | A8 | Exact minute, same date and missed minute | Confirm router time zone, local midnight and daily report contents. |
 | A9 | Timeouts, recovery without replay, 429 suppression | Check live delivery to an authorized chat and compare the log. |
 | A10 | Ring limit and transient file cleanup | Perform the 24-hour run below. |
-| A11 | LuCI catalog, strings and stored locale | Switch LuCI languages and inspect all five tabs, errors and device aliases. |
-| A12 | README links, source text and translation parameters | Review installation commands and examples in each language. |
+| A11 | Private UI dictionary, strings and stored locale | Switch LuCI languages and inspect all five tabs, errors and device aliases. |
+| A12 | README links, installer version and checksums, screenshot widths, source text and translation parameters | Check the installation commands and daily report examples in each language. Preview the expanded screenshots on desktop and mobile. |
 | A13 | Temporary third locale, missing locale and template, long summary | Check text wrapping at phone width. |
-| A14 | Two LuCI catalog choices and two alert locales | Change the UI language with the browser open, close it, restart and upgrade. Check message language and absence of extra alerts. |
+| A14 | Two app languages and two alert locales | Change the UI language with the browser open, close it, restart and upgrade. Check message language and absence of extra alerts. |
+| A15 | Marked samples, busy and invalid requests, unchanged device and report state | Send a sample to an authorized chat. Verify the label, delivery status and test log. |
+| A16 | No global app catalog or language registration on fresh installation | Upgrade a 1.1.0 router with automatic language selection. Check English menus with a Traditional Chinese browser. Repeat with another Traditional Chinese catalog and an explicit UI language to verify both are preserved. |
+| A17 | On-demand reports with the monitor on and off, plus a manual send after scheduled delivery | Verify seven single-click tests and a separate real report button next to the schedule. Check actual IPs, totals and the manual log label. |
+| A18 | Known, current and configured devices, deduplication, alias priority, 300-device bilingual pagination, ordered delivery and timeout | Compare the report with Devices by MAC. Check ordering, status and the tracking marker. |
+| A19 | Implicit tracking for existing and new hosts, alias-free opt-out, re-enabling, restart and report counts | Clear Track on a device with a blank alias. Reload the page, restart the service and verify the choice survives. |
 
 ## 24-hour run
 

@@ -7,6 +7,7 @@ const db = require('telegram.storage');
 const devices = require('telegram.devices');
 const engine = require('telegram.engine');
 const messages = require('telegram.messages');
+const report = require('telegram.report');
 const transport = require('telegram.transport');
 const deliver = require('telegram.deliver');
 const sys = require('luci.core');
@@ -92,9 +93,7 @@ function checkIPs(now) {
 	for (let family in [4,6]) {
 		let key = 'ipv'+family, mode = cfg[key+'_source'], iface = cfg[key+'_interface'];
 		if (mode == 'interface' && now >= nextIP) {
-			let data = bus.call('network.interface.'+iface,'status',{});
-			let val = data?.up ? engine.addresses(data['ipv'+family+'-address'], family) : null;
-			changeIP(family,'interface:'+iface,val);
+			changeIP(family,'interface:'+iface,report.interfaceAddress(bus,iface,family));
 		}
 		else if ((mode=='ipify' || mode=='ifconfig') && now >= nextExternal) {
 			checkExternal(key,mode,family);
@@ -144,6 +143,10 @@ function remember(seen) {
 	for (let event in delta.events) emit(event);
 }
 
+function trackingEnabled(id) {
+	return cfg.tracking=='1' && devices.tracked(cfg.devices,id);
+}
+
 function observed(id, host, online, stamp) {
 	let data = identify(id,host);
 	state.hosts[id] = { ip:data.ip, name:host?.name || known.hosts[id]?.name || '',
@@ -154,7 +157,7 @@ function observed(id, host, online, stamp) {
 		one[id] = data;
 		remember(one);
 	}
-	if (cfg.tracking=='1' && cfg.devices[id]?.track) {
+	if (trackingEnabled(id)) {
 		emit(engine.observe(state.current,id,online,data));
 	} else delete state.current[id];
 }
@@ -194,6 +197,7 @@ function scanLAN() {
 		return;
 	}
 	state.available = true;
+	state.lan = cfg.lan;
 	state.scanned = stamp;
 	let seen = {};
 	// A lease proves a device was seen, not that it is still online.
@@ -205,42 +209,22 @@ function scanLAN() {
 	leaseEvents = {};
 	remember(seen);
 	let ids = {};
-	for (let set in [seen,cfg.devices,state.hosts]) for (let id in keys(set)) ids[id] = true;
+	for (let set in [seen,cfg.devices,state.hosts,known.hosts]) for (let id in keys(set)) ids[id] = true;
 	for (let id in keys(ids)) {
-		let host = seen[id] || {};
-		if (scan.hosts[id] && (scan.wifi[id] || !cfg.devices[id]?.track || cfg.tracking!='1')) {
+		let host = seen[id] || {}, track = trackingEnabled(id);
+		if (scan.hosts[id] && (scan.wifi[id] || !track)) {
 			delete pending[id];
 			observed(id,host,true,stamp);
 			continue;
 		}
-		let ip = scan.candidates[id] || state.hosts[id]?.ip || known.hosts[id]?.ip;
-		if (cfg.tracking=='1' && cfg.devices[id]?.track && ip &&
+		let ip = host.ip || scan.candidates[id] || state.hosts[id]?.ip || known.hosts[id]?.ip;
+		if (track && ip &&
 		    engine.address(ip,4) && devices.contains(scan.iface,ip)) {
 			if (!work['probe.'+id]) pending[id] = { dev:scan.dev, ip, host };
 		} else observed(id,host,scan.hosts[id] ? true : null,stamp);
 	}
 	startProbes();
 	dirty = true;
-}
-
-function summary() {
-	let uptime = sys.sysinfo().uptime, d = { days:int(uptime/86400), hours:int(uptime/3600)%24,
-		minutes:int(uptime/60)%60, visible:0, total:0, up:0, down:0, unknown:0, ips:[] };
-	for (let id,host in state.hosts) if (host.online === true) d.visible++;
-	if (!state.available) d.visible = null;
-	for (let id,device in cfg.devices) {
-		if (!device.track) continue;
-		d.total++;
-		let found = state.available ? state.hosts[id]?.online : null;
-		if (found === true) d.up++;
-		else if (found === false) d.down++;
-		else d.unknown++;
-	}
-	for (let family in [4,6]) {
-		let source = cfg['ipv'+family+'_source'];
-		if (source!='off') push(d.ips,{ family, source, value:ipValid[family] ? state.ips['v'+family]?.value : null });
-	}
-	return { kind:'daily',data:d };
 }
 
 function boot(now) {
@@ -284,7 +268,10 @@ function tick() {
 		lastMinute = hm;
 		if (engine.dailyDue(db.read(db.root+'/last-day',''),today,hm,cfg)) {
 			db.save(db.root+'/last-day',today);
-			emit(summary());
+			let addresses = {};
+			for (let family in [4,6])
+				if (ipValid[family]) addresses[family] = state.ips['v'+family]?.value;
+			emit(report.summary(cfg,state,addresses,known.hosts));
 		}
 	}
 	if (dirty) {

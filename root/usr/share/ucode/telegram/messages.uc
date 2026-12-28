@@ -20,7 +20,7 @@ function fields(str) {
 	return join(',',sort(names));
 }
 
-function format(c, event, router, stamp) {
+function pages(c, event, router, stamp) {
 	let d = { ...(event.data || {}) }, k = event.kind;
 	d.router = router;
 	let lang = c.dict;
@@ -52,16 +52,48 @@ function format(c, event, router, stamp) {
 		if (n < d.count) message += '\n' + render('more',{ count:d.count-n });
 		return message;
 	}
+	function reportPages(header, stats) {
+		let rows = d.devices || [], heading = render('device_list',{count:length(rows)});
+		let first = stats + '\n\n' + heading, page = first, chunks = [];
+		// Reserve room for a numbered header. A whole row moves to the next
+		// page, so a UTF-8 name and its addresses always stay together.
+		let budget = 4096 - length(header) - 24;
+		let markers = {online:'🟢',offline:'🔴',unknown:'⚪'};
+		for (let status in ['online','offline','unknown']) {
+			let label = render('status_'+status,{});
+			for (let device in rows) {
+				if (device.status!=status) continue;
+				let name = device.alias || device.name || render('unnamed',{});
+				let line = markers[status] + (device.track ? ' ★ ' : ' ') +
+					render('device_row',{ name:replace(name,/[[:cntrl:]]/g,' '), status:label,
+						ip:device.ip || '—', mac:device.mac });
+				if (length(page)+1+length(line)>budget) {
+					push(chunks,page);
+					page = heading;
+				}
+				page += '\n' + line;
+			}
+		}
+		push(chunks,page);
+		let count = length(chunks);
+		return map(chunks,(chunk,i) => header + (count>1 ? ' · '+(i+1)+'/'+count : '') + '\n' + chunk);
+	}
 	function message() {
 		let time = timestamp(stamp);
 		let date = render('timestamp', {
 			year:substr(time,0,4),month:substr(time,5,2),day:substr(time,8,2),
 			hour:substr(time,11,2),minute:substr(time,14,2),second:substr(time,17,2)
 		});
-		return router + ' · ' + date + '\n' + body();
+		let prefix = event.sample ? render('test_label',{}) + ' ' : '';
+		let header = prefix + router + ' · ' + date;
+		return k=='daily' ? reportPages(header,body()) : [header + '\n' + body()];
 	}
 	try { return message(); }
 	catch (e) { lang = c.en; return message(); }
 }
 
-return { format, catalog, timestamp };
+function format(c, event, router, stamp) {
+	return join('\n',pages(c,event,router,stamp));
+}
+
+return { format, pages, catalog, timestamp };

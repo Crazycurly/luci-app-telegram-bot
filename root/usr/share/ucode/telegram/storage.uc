@@ -78,7 +78,7 @@ function settings() {
 	cfg.devices = {};
 	cursor.foreach('telegram_bot','device', function(device) {
 		let id = engine.mac(device.mac);
-		if (id) cfg.devices[id] = { alias:device.alias || '', track:device.track == '1' };
+		if (id) cfg.devices[id] = { alias:device.alias || '', track:(device.track ?? '1') == '1' };
 	});
 	return cfg;
 }
@@ -160,12 +160,13 @@ function setDevice(value, alias, track) {
 		return { error:'device' };
 	return locked('settings', function() {
 		let cur = uci.cursor(), name='host_' + replace(id, /:/g, '');
-		if (!alias && !track) {
-			if (cur.get('telegram_bot',name)) cur.delete('telegram_bot',name);
-		} else if (!cur.set('telegram_bot',name,'device') ||
-		           !cur.set('telegram_bot',name,'mac',id) ||
-		           !cur.set('telegram_bot',name,'alias',alias) ||
-		           !cur.set('telegram_bot',name,'track',track?'1':'0'))
+		// Persist an opt-out even when the device has no alias. An alias-only
+		// update retains the existing choice or inherits the new default.
+		if (track == null) track = (cur.get('telegram_bot',name,'track') ?? '1') == '1';
+		if (!cur.set('telegram_bot',name,'device') ||
+		    !cur.set('telegram_bot',name,'mac',id) ||
+		    !cur.set('telegram_bot',name,'alias',alias) ||
+		    !cur.set('telegram_bot',name,'track',track?'1':'0'))
 			return { error:'write' };
 		return cur.commit('telegram_bot') ? { ok:true } : { error:'write' };
 	});

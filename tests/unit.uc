@@ -107,4 +107,50 @@ for (let n in [0,1,2,300]) {
 }
 let val = '<NAS> {mac} * test';
 check(index(msg.format(zh,{kind:'online',data:{name:val,mac:id}},'Lab',1),val)>=0,'literal alias');
+const report = require('telegram.report');
+let id2='02:00:00:00:00:BB', id3='02:00:00:00:00:CC', id4='02:00:00:00:00:DD';
+let inventoryCfg={...cfg,devices:{}}, past={}, live={available:true,hosts:{}};
+inventoryCfg.devices[id]={track:true,alias:'家庭 NAS'};
+inventoryCfg.devices[id2]={track:false,alias:''};
+inventoryCfg.devices[id3]={alias:''};
+check(dev.tracked(inventoryCfg.devices,id4) && dev.tracked(inventoryCfg.devices,id3),
+	'default tracking for new and alias-only devices');
+check(!dev.tracked(inventoryCfg.devices,id2),'explicit opt-out overrides default');
+past[id]={name:'old',ip:'192.0.2.2'};
+past[id2]={name:'Saved',ip:'192.0.2.3'};
+live.hosts[id]={name:'current',ip:'192.0.2.100',online:false};
+live.hosts[id4]={name:'Phone',ip:'192.0.2.4',online:true};
+let summary=report.summary(inventoryCfg,live,{},past);
+check(length(summary.data.devices)==4 && summary.data.visible==1 && summary.data.total==3 && summary.data.up==1 &&
+	summary.data.down==1 && summary.data.unknown==1,'complete, unique inventory and tracked counts');
+check(length(filter(summary.data.devices,row=>row.track))==3 &&
+	!summary.data.devices[1].track,'shared device selection in LuCI and reports');
+let rendered=msg.format(zh,summary,'Lab',1);
+check(index(rendered,'家庭 NAS · 離線')>=0 && index(rendered,'192.0.2.100')>=0 &&
+	index(rendered,'Saved · 狀態未知')>=0 && index(rendered,'Phone · 在線')>=0 &&
+	index(rendered,'未命名裝置')>=0,'aliases, current IPs, untracked, saved and unnamed devices');
+let unavailable=report.summary(inventoryCfg,{...live,available:false},{},past).data;
+check(unavailable.visible==null && unavailable.unknown==3 &&
+	length(filter(unavailable.devices,d=>d.status=='unknown'))==4,'unavailable LAN preserves all rows as unknown');
+for (let n in [0,1,300]) {
+	let hosts={};
+	for (let i=0;i<n;i++) {
+		let mac=sprintf('02:00:00:00:%02X:%02X',int(i/256),i%256);
+		hosts[mac]={name:'家庭裝置 '+i,ip:'192.0.2.9'};
+	}
+	let snapshot=report.summary({...cfg,devices:{}},{available:true,hosts:{}},{},hosts);
+	for (let c in [en,zh]) {
+		let parts=msg.pages(c,snapshot,'Lab',1);
+		check(n==300 ? length(parts)>1 : length(parts)==1,'daily page count '+n);
+		for (let i,part in parts) {
+			check(length(part)<=4096 && (length(parts)==1 || index(part,' · '+(i+1)+'/'+length(parts)+'\n')>=0),
+				'numbered daily page within byte budget');
+		}
+		let body=join('\n',parts);
+		for (let mac in keys(hosts))
+			if (length(split(body,mac))!=2 || !length(filter(parts,p=>index(p,hosts[mac].name+' · ')>=0 && index(p,mac)>=0)))
+				die('omitted, split or duplicate device '+mac);
+		check(index(body,'{count}')<0,'complete daily inventory '+n);
+	}
+}
 print('PASS ',count,' checks\n');

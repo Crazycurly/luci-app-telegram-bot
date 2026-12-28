@@ -20,7 +20,7 @@ case "$url" in
 	'url = "https://api.telegram.org/bot'*'/sendMessage"') ;;
 	*) exit 7 ;;
 esac
-echo "$(cat "$body")" >>/tmp/attempts
+printf '%s\n' "$(cat "$body")" >>/tmp/attempts
 case "$(cat /tmp/mode)" in
 	timeout) exit 28 ;;
 	slow) sleep 3 ;;

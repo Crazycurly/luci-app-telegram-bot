@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: luci-app-telegram-bot 1.1.0\n"
+"Project-Id-Version: luci-app-telegram-bot 1.2.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Language: en\n"
@@ -192,7 +192,7 @@ msgstr ""
 msgid "Online"
 msgstr ""
 
-msgid "Only tracked devices send status alerts."
+msgid "Tracking is on by default. To stop status alerts for a device, clear Track and save that row."
 msgstr ""
 
 msgid "Refresh"
@@ -223,9 +223,6 @@ msgid "Save & Apply"
 msgstr ""
 
 msgid "Save a valid bot token and chat ID first."
-msgstr ""
-
-msgid "Save changes before testing."
 msgstr ""
 
 msgid "Save changes in Settings first."
@@ -364,4 +361,46 @@ msgid "Latest release"
 msgstr ""
 
 msgid "Updates"
+msgstr ""
+
+msgid "Interface IPv4"
+msgstr ""
+
+msgid "Public IPv4"
+msgstr ""
+
+msgid "Interface IPv6"
+msgstr ""
+
+msgid "Public IPv6"
+msgstr ""
+
+msgid "Unknown test notification."
+msgstr ""
+
+msgid "Follow LuCI"
+msgstr ""
+
+msgid "Save changes before switching languages."
+msgstr ""
+
+msgid "Browser storage unavailable."
+msgstr ""
+
+msgid "App language"
+msgstr ""
+
+msgid "Send test"
+msgstr ""
+
+msgid "Send now"
+msgstr ""
+
+msgid "Manual send"
+msgstr ""
+
+msgid "Save changes before sending."
+msgstr ""
+
+msgid "Sends the complete device list, including names, IPs and MAC addresses, to the saved chat. The schedule stays unchanged."
 msgstr ""

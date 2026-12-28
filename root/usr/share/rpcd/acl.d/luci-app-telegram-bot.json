@@ -5,7 +5,7 @@
 			"ubus": { "luci.telegram_bot": [ "settings", "status", "devices", "logs" ] }
 		},
 		"write": {
-			"ubus": { "luci.telegram_bot": [ "save", "test", "set_tracking", "check_update", "install_update" ] }
+			"ubus": { "luci.telegram_bot": [ "save", "test", "send_report", "set_tracking", "check_update", "install_update" ] }
 		}
 	}
 }

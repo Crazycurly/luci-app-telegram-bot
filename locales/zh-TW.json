@@ -1,5 +1,6 @@
 {
   "timestamp": "{year}-{month}-{day} {hour}:{minute}:{second}",
+  "test_label": "【測試】",
   "test": "來自 {router} 的測試通知。",
   "boot": "路由器已開機，網路已就緒。",
   "ip_interface": "介面 IPv{family} 已變更\n{old} → {value}",
@@ -15,5 +16,11 @@
   "daily": "每日狀態摘要\n運作時間：{days} 天 {hours} 小時 {minutes} 分鐘{network}\n在線：{visible} 台 · 追蹤：{total} 台\n追蹤中在線：{up} 台 · 離線：{down} 台 · 未知：{unknown} 台",
   "unknown": "資料不可用",
   "interface": "介面 IPv{family}：{ip}",
-  "public": "公網 IPv{family}：{ip}"
+  "public": "公網 IPv{family}：{ip}",
+  "device_list": "裝置清單：共 {count} 台 · ★ 已追蹤",
+  "device_row": "{name} · {status}\n   {ip} · {mac}",
+  "unnamed": "未命名裝置",
+  "status_online": "在線",
+  "status_offline": "離線",
+  "status_unknown": "狀態未知"
 }

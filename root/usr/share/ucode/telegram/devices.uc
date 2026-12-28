@@ -104,4 +104,29 @@ function probe(dev, ip, id) {
 	return interpret(fd.close(),output || '',id);
 }
 
-return { contains, snapshot, probe, interpret };
+// New and previously discovered devices inherit tracking without a UCI write.
+// Only a saved per-device opt-out changes that default.
+function tracked(configured, id) {
+	return configured?.[id]?.track !== false;
+}
+
+// LuCI and both report paths share one row per MAC, including devices
+// seen only in previous scans and devices configured without a lease.
+function inventory(known, hosts, configured, available) {
+	let rows = [], ids = {};
+	for (let group in [known,hosts,configured])
+		for (let id in keys(group || {})) ids[id] = true;
+	for (let id in sort(keys(ids))) {
+		let host = hosts?.[id], dev = configured?.[id], prior = known?.[id];
+		let online = available ? host?.online : null;
+		push(rows,{
+			mac:id, name:host?.name || prior?.name || '',
+			ip:host?.ip || prior?.ip || '', alias:dev?.alias || '',
+			track:tracked(configured,id), checked:host?.checked || 0,
+			status:online === true ? 'online' : online === false ? 'offline' : 'unknown'
+		});
+	}
+	return rows;
+}
+
+return { contains, snapshot, probe, interpret, tracked, inventory };

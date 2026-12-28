@@ -1,10 +1,8 @@
 #!/usr/bin/env python3
-"""Validate installed translation assets and build LuCI catalogs in the APK."""
+"""Validate installed translation assets and embed private UI dictionaries in the dashboard."""
 import json
 import re
-import shlex
 import shutil
-import subprocess
 import sys
 from pathlib import Path
 
@@ -14,6 +12,16 @@ locales = base / "locales"
 
 def load(path):
     return json.loads(path.read_text(encoding="utf-8"))
+
+
+def po_pairs(path):
+    # All source strings in this project are single-line PO entries.
+    raw = path.read_text(encoding="utf-8")
+    rows = re.findall(r'^msgid (".+")\nmsgstr (".*")$', raw, re.M)
+    pairs = {json.loads(k): json.loads(v) for k, v in rows}
+    if len(rows) != len(pairs):
+        raise ValueError(f"Duplicate strings in {path}")
+    return pairs
 
 
 def params(template):
@@ -31,7 +39,7 @@ def main():
     if dest:
         target_dir = dest / "usr/share/telegram-bot/locales"
         shutil.copyfile(locales / "index.json", target_dir / "index.json")
-    registrations = ["#!/bin/sh", "# Register translations without changing the active language."]
+    dictionaries = {}
     for lang in catalog:
         code = lang["code"]
         if not re.fullmatch(r"[a-zA-Z0-9-]+", code) or code in codes:
@@ -46,27 +54,19 @@ def main():
         for key, text in data.items():
             if not text.strip() or params(text) != params(reference[key]):
                 raise ValueError(f"Invalid template: {code}/{key}")
-        if not lang.get("po"):
-            continue
-        alias = lang["lmo"]
-        if not re.fullmatch(r"[a-z0-9-]+", alias):
-            raise ValueError("Invalid LuCI alias")
-        po = base / "po" / lang["po"] / "telegram-bot.po"
-        if not po.exists():
-            raise FileNotFoundError(po)
-        if dest:
-            out = dest / "usr/lib/lua/luci/i18n" / ("telegram-bot." + alias + ".lmo")
-            subprocess.run(["po2lmo", po, out], check=True)
-            opt = "luci.languages." + alias.replace("-", "_")
-            registrations.append(f"uci -q get {opt} >/dev/null || uci set {opt}={shlex.quote(lang['name'])}")
+        if code == "en" or lang.get("po"):
+            messages = po_pairs(base / "po" / lang["po"] / "telegram-bot.po") if lang.get("po") else {}
+            dictionaries[code] = {"name": lang["name"], "messages": messages}
     if "en" not in codes:
         raise ValueError("English fallback missing")
     if dest:
-        target = dest / "etc/uci-defaults/90-luci-telegram-i18n"
-        target.parent.mkdir(parents=True, exist_ok=True)
-        registrations += ["uci commit luci", "exit 0"]
-        target.write_text("\n".join(registrations) + "\n")
-        target.chmod(0o755)
+        js = dest.parent / "htdocs/luci-static/resources/view/telegram-bot/dashboard.js"
+        marker = "/* @telegram-ui */ {}"
+        source = js.read_text(encoding="utf-8")
+        if source.count(marker) != 1:
+            raise ValueError("Missing dashboard dictionary marker")
+        payload = json.dumps(dictionaries, ensure_ascii=False, separators=(",", ":"))
+        js.write_text(source.replace(marker, payload), encoding="utf-8")
 
 
 if __name__ == "__main__":

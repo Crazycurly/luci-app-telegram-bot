@@ -25,7 +25,7 @@ uci commit rpcd
 ucode -e '
 	let bus=require("ubus").connect(), login=bus.call("session","login",{username:"tg_reader",password:""});
 	if (!login?.ubus_rpc_session) die("read-only login");
-	for (let method in ["settings","status","devices","logs","save","test","set_tracking","check_update","install_update"]) {
+	for (let method in ["settings","status","devices","logs","save","test","send_report","set_tracking","check_update","install_update"]) {
 		let access=bus.call("session","access",{
 			ubus_rpc_session:login.ubus_rpc_session, scope:"ubus", object:"luci.telegram_bot", function:method
 		});
@@ -63,15 +63,18 @@ ucode -e '
 	if (!b.call("luci.telegram_bot","test",{})?.ok) die("test failed");'
 sleep 1
 expect 1 '測試通知'
+ucode /src/tests/samples.uc
+echo '0 02:00:00:00:00:99 192.0.2.99 tablet *' >/tmp/dhcp.leases
+ucode /src/tests/report.uc passive
+ucode /src/tests/tracking.uc
+: >/tmp/attempts
 ucode -e 'let f=require("fs"); if (f.stat("/etc/telegram-bot").mode!=0700 || f.stat("/etc/telegram-bot/token").mode!=0600) die("credential permissions");'
 ucode -e '
 	let db=require("telegram.storage"), cfg=db.settings();
 	cfg.enabled="1"; cfg.check_interval="5"; cfg.notification_locale="en";
 	cfg.ipv6_source="ipify"; cfg.daily="0";
 	if (!db.update(cfg,"",false).ok) die("update");
-	for (let i=2;i<=21;i++)
-		if (!db.setDevice(sprintf("02:00:00:00:00:%02X",i),i==2?"NAS":"",true).ok) die("track");'
-: >/tmp/dhcp.leases
+	if (!db.setDevice("02:00:00:00:00:02","NAS",true).ok) die("track");'
 for i in $(seq 2 21); do
 	printf '0 02:00:00:00:00:%02X 192.0.2.%d host%d *\n' "$i" "$i" "$i" >>/tmp/dhcp.leases
 done
@@ -88,9 +91,14 @@ expect 1 'Repeated SSH'
 expect 1 'Successful LuCI'
 expect 1 'Interface IPv4 changed'
 ucode -e 'let b=require("ubus").connect(),rows=b.call("luci.telegram_bot","devices",{}).devices;
-	if (length(filter(rows,r=>r.status=="online"))!=20) die("probe batches");'
+	let cfg=require("telegram.storage").settings();
+	if (length(filter(rows,r=>r.status=="online" && r.track))!=20) die("default tracked probe batches");
+	if (length(keys(cfg.devices))!=2) die("implicit tracking wrote per-device settings");
+	if (length(filter(rows,r=>!r.track && r.name=="tablet" && r.status=="unknown"))!=1)
+		die("untracked tablet was probed");'
+ucode /src/tests/report.uc active
 touch /tmp/lan-down /tmp/nas-offline
-ACTION=add MACADDR=02:00:00:00:01:AA IPADDR=192.0.2.51 sh /etc/hotplug.d/dhcp/95-telegram-bot
+ACTION=add MACADDR=02:00:00:00:00:33 IPADDR=192.0.2.51 sh /etc/hotplug.d/dhcp/95-telegram-bot
 sleep 2
 expect 0 'is offline'
 rm /tmp/lan-down
@@ -98,6 +106,7 @@ echo timeout >/tmp/mode
 ubus send telegram_bot.lease '{"mac":"02:00:00:00:00:02","ip":"192.0.2.2"}'
 sleep 3
 expect 1 'NAS is offline'
+expect 1 'host3 is offline'
 grep -q 'timeout' "$run/events"
 echo ok >/tmp/mode
 sleep 5
@@ -107,6 +116,10 @@ ubus send telegram_bot.lease '{"mac":"02:00:00:00:00:02","ip":"192.0.2.2"}'
 sleep 2
 expect 1 'NAS is back online'
 expect 1 'New device:'
+expect 1 'host3 is back online'
+ucode -e 'let b=require("ubus").connect(),rows=b.call("luci.telegram_bot","devices",{}).devices;
+	if (length(filter(rows,r=>r.mac=="02:00:00:00:00:33" && r.track && r.status=="online"))!=1)
+		die("new lease was not immediately tracked");'
 stop
 echo 2001:db8::9 >/tmp/external6
 start boot
@@ -114,9 +127,15 @@ expect 1 'Router started'
 expect 1 'Initial device list'
 expect 1 'Public IPv6 changed'
 expect 1 'NAS is back online'
+expect 1 'host3 is back online'
+ucode -e 'let b=require("ubus").connect(),rows=b.call("luci.telegram_bot","devices",{}).devices;
+	if (length(filter(rows,r=>!r.track && r.name=="tablet"))!=1) die("opt-out after restart");
+	if (length(filter(rows,r=>r.track))!=21) die("default tracking after restart");'
 stop
 echo slow >/tmp/mode
 ubus call luci.telegram_bot test | grep -q true
+ubus call luci.telegram_bot test '{"sample":"boot"}' | grep -q busy
+ubus call luci.telegram_bot send_report | grep -q busy
 sleep 1
 for method in settings devices logs status; do ubus call luci.telegram_bot "$method"; done >/tmp/rpc-results
 if grep -q placeholder_ /tmp/rpc-results /tmp/service.log "$run/events" /etc/config/telegram_bot || ps w | grep -q '[p]laceholder_'; then
@@ -147,5 +166,41 @@ stop
 if ! grep -q 'Daily report' /tmp/attempts; then
     head -c 420 "$run/events"
 fi
-expect 1 'Daily report'
+# One manual report with scheduling off, then one scheduled report across two starts.
+expect 2 'Daily report'
+ucode /src/tests/report.uc scheduled
+ucode /src/tests/multipart.uc
+
+# Mimic a reboot with only persistent inventory and the saved overrides.
+: >/tmp/dhcp.leases
+: >/tmp/attempts
+rm -f "$run/state" "$run/heartbeat"
+uci set telegram_bot.main.daily=0
+uci commit telegram_bot
+sha256sum /etc/config/telegram_bot /etc/telegram-bot/known.json >/tmp/tracking-hashes
+start
+# The last batch can finish just after the third tick. Wait for the
+# observations to reach the RPC snapshot before asserting their values.
+ucode -e 'let bus=require("ubus").connect(),rows;
+	for (let n=0;n<60;n++) {
+		rows=bus.call("luci.telegram_bot","devices",{}).devices;
+		if (length(filter(rows,r=>r.track && r.checked))==21) break;
+		sleep(100);
+	}
+	if (length(filter(rows,r=>r.track && r.status=="online"))!=21) die("historical hosts not monitored: "+sprintf("%J",rows));
+	if (length(filter(rows,r=>!r.track && r.name=="tablet"))!=1) die("missing persistent opt-out");'
+stop
+sha256sum -c /tmp/tracking-hashes >/dev/null
+test ! -s /tmp/attempts
+
+# The global status switch must still prevent active checks.
+uci set telegram_bot.main.tracking=0
+uci commit telegram_bot
+start
+ucode -e 'let rows=require("ubus").connect().call("luci.telegram_bot","devices",{}).devices;
+	if (length(filter(rows,r=>r.track))!=21 || length(filter(rows,r=>r.status!="unknown")))
+		die("global switch changed preferences or left probes enabled");'
+stop
+test ! -s /tmp/attempts
+echo 'PASS tracking after cold start, no false initial alerts and preserved choices with global alerts off'
 echo 'PASS offline daemon, rpcd, ubus, logd, device batches, IP changes, timeouts, no replay and bounded log'

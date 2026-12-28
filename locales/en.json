@@ -1,5 +1,6 @@
 {
   "timestamp": "{year}-{month}-{day} {hour}:{minute}:{second}",
+  "test_label": "[TEST]",
   "test": "Test notification from {router}.",
   "boot": "Router started. Network ready.",
   "ip_interface": "Interface IPv{family} changed\n{old} → {value}",
@@ -15,5 +16,11 @@
   "daily": "Daily report\nUptime: {days}d {hours}h {minutes}m{network}\nOnline: {visible} · Tracked: {total}\nTracked online: {up} · Offline: {down} · Unknown: {unknown}",
   "unknown": "Unavailable",
   "interface": "Interface IPv{family}: {ip}",
-  "public": "Public IPv{family}: {ip}"
+  "public": "Public IPv{family}: {ip}",
+  "device_list": "Devices: {count} · ★ tracked",
+  "device_row": "{name} · {status}\n   {ip} · {mac}",
+  "unnamed": "Unnamed device",
+  "status_online": "Online",
+  "status_offline": "Offline",
+  "status_unknown": "Unknown"
 }

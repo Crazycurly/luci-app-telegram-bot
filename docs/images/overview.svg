@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="76" viewBox="0 0 256 76" fill="none">
+  <title>OpenWrt sends notifications to Telegram</title>
+  <defs>
+    <linearGradient id="router" x2="1" y2="1">
+      <stop stop-color="#15b8ae"/>
+      <stop offset="1" stop-color="#087882"/>
+    </linearGradient>
+    <linearGradient id="chat" x2=".7" y2="1">
+      <stop stop-color="#39bdfa"/>
+      <stop offset="1" stop-color="#087bcc"/>
+    </linearGradient>
+  </defs>
+  <g stroke-linecap="round" stroke-linejoin="round">
+    <path d="M79 44C115 44 132 13 174 33" stroke="#508fa9" stroke-width="2.5" stroke-dasharray="2 7"/>
+    <path d="m169 25 7 9-11 3" stroke="#199eda" stroke-width="3"/>
+    <circle cx="126" cy="32" r="9" fill="#1ba5c1"/>
+    <path d="m122 32 3 3 5-6" stroke="white" stroke-width="2.2"/>
+    <rect x="4" y="4" width="68" height="68" rx="20" fill="url(#router)"/>
+    <g stroke="white" stroke-width="3.3">
+      <path d="M25 25q13-11 26 0m-20 6q7-6 14 0"/>
+      <path d="M38 36h0" stroke-width="4.5"/>
+      <rect x="17" y="43" width="42" height="13" rx="4"/>
+      <path d="M24 49.5h0m6 0h0m15 0h7"/>
+    </g>
+    <circle cx="218" cy="38" r="34" fill="url(#chat)"/>
+    <path d="m195 37 42-17-8 37-14-10-7 6-1-12Z" fill="white" stroke="white" stroke-width="2.6"/>
+    <path d="m207 41 23-15-18 18-4 9Z" fill="#88d2ff"/>
+    <path d="m208 53 4-9 4 3Z" fill="#49afe9"/>
+  </g>
+</svg>
