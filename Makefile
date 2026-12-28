@@ -1,7 +1,7 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=luci-app-telegram-bot
-PKG_VERSION:=1.0.0
+PKG_VERSION:=1.1.0
 PKG_RELEASE:=1
 
 LUCI_TITLE:=Telegram notifications for an OpenWrt gateway
@@ -28,6 +28,8 @@ endef
 define Build/Prepare/luci-app-telegram-bot
 	$(INSTALL_DIR) $(PKG_BUILD_DIR)/root/usr/lib/lua/luci/i18n
 	$(INSTALL_DIR) $(PKG_BUILD_DIR)/root/usr/share/telegram-bot/locales
+	printf '%s\n' '$(PKG_VERSION)-r$(PKG_RELEASE)' > $(PKG_BUILD_DIR)/root/usr/share/telegram-bot/version
+	python3 ./scripts/installer.py $(PKG_BUILD_DIR)/root/usr/share/telegram-bot/install.sh
 	python3 ./scripts/catalogs.py $(PKG_BUILD_DIR)/root
 endef
 

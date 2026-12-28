@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: luci-app-telegram-bot 1.0.0\n"
+"Project-Id-Version: luci-app-telegram-bot 1.1.0\n"
 "PO-Revision-Date: 2026-12-28 00:00+0000\n"
 "Last-Translator: Telegram Notifications contributors\n"
 "Language-Team: Traditional Chinese\n"
@@ -303,3 +303,69 @@ msgstr "Telegram 回應異常。"
 
 msgid "Use hostname"
 msgstr "使用主機名稱"
+
+msgid "Check GitHub for a new release."
+msgstr "檢查 GitHub 上是否有新版本。"
+
+msgid "Checking for updates…"
+msgstr "正在檢查更新…"
+
+msgid "No newer version available."
+msgstr "目前沒有更新的版本。"
+
+msgid "A new version is available."
+msgstr "有新版本可供安裝。"
+
+msgid "Verifying and installing the update…"
+msgstr "正在驗證並安裝更新…"
+
+msgid "Update installed. Refresh LuCI to load the new version."
+msgstr "已完成更新，請重新整理 LuCI 載入新版本。"
+
+msgid "OpenWrt 25.12 is required."
+msgstr "需要 OpenWrt 25.12。"
+
+msgid "A different signing key is registered. Check the project key before continuing."
+msgstr "已註冊不同的簽章金鑰，請先核對專案公鑰。"
+
+msgid "Download failed. Check the router clock and access to GitHub."
+msgstr "下載失敗，請檢查路由器時間及 GitHub 連線。"
+
+msgid "Invalid release information."
+msgstr "版本資訊格式錯誤。"
+
+msgid "The selected release has changed. Check again."
+msgstr "所選版本已變更，請重新檢查。"
+
+msgid "Package verification failed. Update cancelled."
+msgstr "套件驗證失敗，已取消更新。"
+
+msgid "Installation failed. Check storage and package dependencies."
+msgstr "安裝失敗，請檢查儲存空間及相依套件。"
+
+msgid "Update timed out. Refresh to check the installed version."
+msgstr "更新逾時，請重新整理以確認已安裝版本。"
+
+msgid "Check for updates"
+msgstr "檢查更新"
+
+msgid "Install update"
+msgstr "安裝更新"
+
+msgid "Software updates"
+msgstr "軟體更新"
+
+msgid "Only releases signed by this project can be installed. Settings and tracked devices are preserved. The service may restart briefly."
+msgstr "只安裝通過本專案簽章驗證的版本。設定與追蹤清單會保留，服務可能會短暫重啟。"
+
+msgid "View release notes"
+msgstr "查看版本說明"
+
+msgid "Installed version"
+msgstr "已安裝版本"
+
+msgid "Latest release"
+msgstr "最新版本"
+
+msgid "Updates"
+msgstr "更新"

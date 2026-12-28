@@ -1,8 +1,11 @@
 #!/usr/bin/env python3
 """Check source strings, registered translations, ACLs and local documentation links."""
+import hashlib
 import json
 import re
 import subprocess
+import sys
+import tempfile
 from pathlib import Path
 from urllib.parse import unquote
 
@@ -27,6 +30,14 @@ def po_pairs(path):
 
 def main():
     catalogs.main()
+    pem = base / "root/usr/share/telegram-bot/keys/telegram-bot.pem"
+    subprocess.run(["openssl", "pkey", "-pubin", "-noout", "-in", pem], check=True)
+    with tempfile.TemporaryDirectory() as scratch:
+        installer = Path(scratch) / "install.sh"
+        subprocess.run([sys.executable, base / "scripts/installer.py", installer], check=True)
+        subprocess.run(["sh", "-n", installer], check=True)
+        installer_hash = hashlib.sha256(installer.read_bytes()).hexdigest()
+    key_hash = hashlib.sha256(pem.read_bytes()).hexdigest()
     js = base / "htdocs/luci-static/resources/view/telegram-bot/dashboard.js"
     subprocess.run(["node", "--check", js], check=True)
     strings = set(re.findall(r"_\('([^']+)'\)", js.read_text(encoding="utf-8")))
@@ -45,6 +56,7 @@ def main():
             check(set(pairs) == strings and all(pairs.values()), f"Incomplete translation: {po}")
     for name in docs:
         body = (base / name).read_text(encoding="utf-8")
+        check(installer_hash in body and key_hash in body, f"Stale installation checksums in {name}")
         links = set(re.findall(r"\]\(([^)]+)\)", body))
         check(docs - {name} <= links, f"Missing language link in {name}")
         for url in links:
@@ -54,7 +66,7 @@ def main():
     acl = catalogs.load(base / "root/usr/share/rpcd/acl.d/luci-app-telegram-bot.json")
     group = acl["luci-app-telegram-bot"]
     for scope, methods in [("read", ["settings", "status", "devices", "logs"]),
-                           ("write", ["save", "test", "set_tracking"])]:
+                           ("write", ["save", "test", "set_tracking", "check_update", "install_update"])]:
         check(group[scope] == {"ubus": {"luci.telegram_bot": methods}}, f"Review {scope} ACL")
     print(f"PASS {len(strings)} LuCI strings, {len(registry)} locales, documentation links and RPC access")
 

@@ -1,0 +1,4 @@
+#!/bin/sh
+# Register the same key on first boot of firmware images containing this app.
+sh /usr/share/telegram-bot/install.sh --trust-only >/dev/null || exit 1
+exit 0

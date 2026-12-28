@@ -16,7 +16,7 @@ Run `python3 scripts/check.py`, `bash scripts/build.sh` and `bash tests/run.sh` 
 | A8 | Exact minute, same date and missed minute | Confirm router time zone, local midnight and daily report contents. |
 | A9 | Timeouts, recovery without replay, 429 suppression | Check live delivery to an authorized chat and compare the log. |
 | A10 | Ring limit and transient file cleanup | Perform the 24-hour run below. |
-| A11 | LuCI catalog, strings and stored locale | Switch LuCI languages and inspect all four tabs, errors and device aliases. |
+| A11 | LuCI catalog, strings and stored locale | Switch LuCI languages and inspect all five tabs, errors and device aliases. |
 | A12 | README links, source text and translation parameters | Review installation commands and examples in each language. |
 | A13 | Temporary third locale, missing locale and template, long summary | Check text wrapping at phone width. |
 | A14 | Two LuCI catalog choices and two alert locales | Change the UI language with the browser open, close it, restart and upgrade. Check message language and absence of extra alerts. |

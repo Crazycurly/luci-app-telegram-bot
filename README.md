@@ -12,17 +12,28 @@ One APK includes English and Traditional Chinese. LuCI follows its own language 
 
 Use an OpenWrt 25.12 router with LuCI, local DHCP and direct access to the LAN. The package is architecture independent. Validation uses OpenWrt 25.12.7 x86-64. Other firmware branches and secondary routers are outside the supported configuration.
 
-Build locally using [the development instructions](docs/development.md), or obtain the APK and `SHA256SUMS` from a trusted build. Copy both to `/tmp` on the router. Verify the checksum against your trusted source. SDK builds use a local signing key. Use `--allow-untrusted` only for the specific local APK you verified.
+### First installation
+
+[Latest signed APK and installer](https://github.com/Crazycurly/luci-app-telegram-bot/releases/latest)
+
+Run this on the router as root. The command checks the installer checksum. The installer gets dependencies through OpenWrt, verifies the latest APK against the embedded project key, registers that key and runs the standard package manager. This also upgrades the unsigned 1.0.0 build.
 
 ```sh
-cd /tmp
-sha256sum -c SHA256SUMS &&
-apk update &&
-apk add curl ca-bundle iputils-arping ucode-mod-uloop &&
-apk add --no-network --allow-untrusted ./luci-app-telegram-bot-1.0.0-r1.apk
+cd /tmp &&
+wget -O telegram-install.sh https://github.com/Crazycurly/luci-app-telegram-bot/releases/download/v1.1.0-r1/install.sh &&
+echo "0174294082825fc3a2d0477127ee13e2069ced569322146bc672b882a6c65eab  telegram-install.sh" | sha256sum -c - &&
+sh telegram-install.sh
 ```
 
-Refresh LuCI and open **Services → Telegram Notifications**. The service starts disabled. The bundled translation covers this application. Install `luci-i18n-base-zh-tw` for the rest of LuCI if needed.
+**Trust scope.** The key at `/etc/apk/keys/telegram-bot.pem` is trusted system-wide by apk, including for other packages signed by the same key. Review the [installer template](scripts/installer.sh.in) and [public key](root/usr/share/telegram-bot/keys/telegram-bot.pem) before granting that trust. The installer stops on a key conflict. The SHA-256 of the public key file is `08ac1ff01738eed3586c61a898eda2a112f026e6d972f412f73486e8ef296999`.
+
+To install manually instead, use `sh telegram-install.sh --trust-only` for the last line above. Refresh LuCI's package lists. Choose **System → Software → Upload Package** and select the signed `.apk` from Releases or the release workflow. Only the APK goes in the upload dialog. A ZIP produces a format error. An unsigned APK or an unknown signing key produces a signature error.
+
+### Updates
+
+Open **Services → Telegram Notifications → Updates**. Click **Check for updates**, review the version and click **Install update**. The router contacts GitHub only on request. The updater checks the version, SHA-256, package identity and project signature. It rejects downgrades and stops if the release changes after the check. Settings and the known device list are preserved. Refresh LuCI after installation. Manual uploads remain available with the registered key.
+
+Refresh LuCI after the first installation. The service starts disabled on a new router. The bundled translation covers this application. Install `luci-i18n-base-zh-tw` for the rest of LuCI if needed.
 
 ## Connect a chat
 
@@ -68,7 +79,7 @@ NAS is offline.
 | Missing IP or login alert | Select the correct logical interface or external source. Check `logread` for standard LuCI or Dropbear messages. Unsupported formats and very large log bursts may be missed. |
 | Service stopped | Check `/etc/init.d/telegram_bot status` and `logread`. Check the enable switch and saved credentials. |
 
-Use the same installation procedure for an updated APK, adjusting its filename. For removal, clear the token first, then run `apk del luci-app-telegram-bot`. Private data in `/etc/telegram-bot/` can remain after removal. Review it before disposing of the router.
+For removal, clear the token first, then run `apk del luci-app-telegram-bot`. Private data in `/etc/telegram-bot/` can remain after removal. Review it before disposing of the router. To revoke trust, verify that no other software needs the key, then remove `/etc/apk/keys/telegram-bot.pem` after uninstalling.
 
 [Build, test and add a language](docs/development.md) · [Acceptance checklist](docs/acceptance.md)
 

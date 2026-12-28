@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: luci-app-telegram-bot 1.0.0\n"
+"Project-Id-Version: luci-app-telegram-bot 1.1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Language: en\n"
@@ -298,4 +298,70 @@ msgid "Unexpected Telegram response."
 msgstr ""
 
 msgid "Use hostname"
+msgstr ""
+
+msgid "Check GitHub for a new release."
+msgstr ""
+
+msgid "Checking for updates…"
+msgstr ""
+
+msgid "No newer version available."
+msgstr ""
+
+msgid "A new version is available."
+msgstr ""
+
+msgid "Verifying and installing the update…"
+msgstr ""
+
+msgid "Update installed. Refresh LuCI to load the new version."
+msgstr ""
+
+msgid "OpenWrt 25.12 is required."
+msgstr ""
+
+msgid "A different signing key is registered. Check the project key before continuing."
+msgstr ""
+
+msgid "Download failed. Check the router clock and access to GitHub."
+msgstr ""
+
+msgid "Invalid release information."
+msgstr ""
+
+msgid "The selected release has changed. Check again."
+msgstr ""
+
+msgid "Package verification failed. Update cancelled."
+msgstr ""
+
+msgid "Installation failed. Check storage and package dependencies."
+msgstr ""
+
+msgid "Update timed out. Refresh to check the installed version."
+msgstr ""
+
+msgid "Check for updates"
+msgstr ""
+
+msgid "Install update"
+msgstr ""
+
+msgid "Software updates"
+msgstr ""
+
+msgid "Only releases signed by this project can be installed. Settings and tracked devices are preserved. The service may restart briefly."
+msgstr ""
+
+msgid "View release notes"
+msgstr ""
+
+msgid "Installed version"
+msgstr ""
+
+msgid "Latest release"
+msgstr ""
+
+msgid "Updates"
 msgstr ""

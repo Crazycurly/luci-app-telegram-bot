@@ -8,3 +8,5 @@ docker start -a "$container"
 test "$(docker inspect -f '{{.State.ExitCode}}' "$container")" = 0
 mkdir -p dist
 docker cp "$container:/tmp/dist/." dist/
+cp root/usr/share/telegram-bot/keys/telegram-bot.pem dist/
+python3 scripts/installer.py dist/install.sh

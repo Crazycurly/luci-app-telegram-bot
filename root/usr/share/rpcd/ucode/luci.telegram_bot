@@ -2,6 +2,7 @@
 
 const db = require('telegram.storage');
 const fs = require('fs');
+const updates = require('telegram.updates');
 const sys = require('luci.core');
 const init = '/etc/init.d/telegram_bot';
 
@@ -24,6 +25,7 @@ function status() {
 		available:state.available === true,
 		scanned:state.scanned || 0,
 		locale_warning: index(map(db.languages(),l=>l.code),db.settings().notification_locale)<0,
+		update:updates.status(),
 		test:db.read(db.run+'/test-result',{})
 	};
 }
@@ -73,6 +75,11 @@ return {
 				db.init();
 				return apply(db.setDevice(req.args.mac,trim(req.args.alias||''),!!req.args.track));
 			}
+		},
+		check_update: { call:function() { return updates.start('check'); } },
+		install_update: {
+			args:{ version:'' },
+			call:function(req) { return updates.start('install',req.args.version); }
 		},
 		test: {
 			call:function() {

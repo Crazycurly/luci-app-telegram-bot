@@ -9,6 +9,7 @@ const api = (method, params) => rpc.declare({
 });
 const settings = api('settings'), status = api('status'), inventory = api('devices'), logs = api('logs');
 const save = api('save', ['config','token','clear']), test = api('test');
+const checkUpdate = api('check_update'), installUpdate = api('install_update', ['version']);
 const track = api('set_tracking', ['mac','alias','track']);
 const text = s => document.createTextNode(String(s == null ? '' : s));
 const kinds = {
@@ -73,7 +74,7 @@ return view.extend({
 		const canEdit = L.hasViewPermission();
 		const root = E('div',{class:'cbi-map tg-view'});
 		let page = 0, dirty = false, tokenSet = data.token_set;
-		const titles = [_('Settings'),_('Alerts'),_('Devices'),_('Log')];
+		const titles = [_('Settings'),_('Alerts'),_('Devices'),_('Log'),_('Updates')];
 		const state = E('span',{'aria-live':'polite'});
 		const lastTest = E('span',{'aria-live':'polite'});
 		const tabs = E('ul',{class:'cbi-tabmenu'});
@@ -95,7 +96,7 @@ return view.extend({
 			if (i==3) refreshLog();
 		}
 		root.appendChild(E('style',{},text(
-			'.tg-view .tg-head{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;margin-bottom:1rem}'+
+			'.tg-view .cbi-tabmenu{display:flex;flex-wrap:wrap}.tg-view .tg-head{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;margin-bottom:1rem}'+
 			'.tg-view .tg-head h2{margin:0}.tg-view .tg-meta{font-size:.9em;opacity:.8;overflow-wrap:anywhere}'+
 			'.tg-view .tg-good{color:#168452;font-weight:600}.tg-view .tg-bad{color:#cc6328;font-weight:600}'+
 			'.tg-view .tg-panel{overflow:auto}.tg-view .tg-panel h3{margin-top:1em}'+
@@ -228,7 +229,57 @@ return view.extend({
 					E('span',{class:e.result==='sent'?'tg-good':'tg-bad'},text(result[e.result] || e.result)),
 					[e.label,errors[e.detail]].filter(Boolean).join(' · ') ]),_('No events recorded yet.')));
 		}
+		const updateBox=panels[4];
+		const updateLabels={
+			idle:_('Check GitHub for a new release.'),
+			checking:_('Checking for updates…'),
+			current:_('No newer version available.'),
+			available:_('A new version is available.'),
+			installing:_('Verifying and installing the update…'),
+			installed:_('Update installed. Refresh LuCI to load the new version.')
+		};
+		const updateErrors={
+			firmware:_('OpenWrt 25.12 is required.'),
+			conflict:_('A different signing key is registered. Check the project key before continuing.'),
+			download:_('Download failed. Check the router clock and access to GitHub.'),
+			manifest:_('Invalid release information.'),
+			changed:_('The selected release has changed. Check again.'),
+			verification:_('Package verification failed. Update cancelled.'),
+			install:_('Installation failed. Check storage and package dependencies.'),
+			timeout:_('Update timed out. Refresh to check the installed version.')
+		};
+		const updateSummary=E('p',{'aria-live':'polite'});
+		const versions=E('div',{class:'tg-tools'});
+		const actions=E('div',{class:'tg-tools'});
+		let latest='';
+		const check=button(_('Check for updates'),async()=>startUpdate(false));
+		const install=button(_('Install update'),async()=>startUpdate(true),true);
+		if (canEdit) actions.append(check,install);
+		updateBox.append(
+			E('h3',{},text(_('Software updates'))),versions,updateSummary,actions,
+			E('p',{class:'tg-meta'},text(_('Only releases signed by this project can be installed. Settings and tracked devices are preserved. The service may restart briefly.'))),
+			E('a',{href:'https://github.com/Crazycurly/luci-app-telegram-bot/releases',target:'_blank',rel:'noopener noreferrer'},text(_('View release notes')))
+		);
+		async function startUpdate(apply) {
+			if (apply && dirty) return notice(_('Save changes in Settings first.'),true);
+			const r=apply ? await installUpdate(latest) : await checkUpdate();
+			if (!r.ok) return notice(updateErrors[r.error] || errors[r.error] || errors.internal,true);
+			showUpdate(r.update);
+		}
+		function showUpdate(u) {
+			if (!u) return;
+			latest=u.latest || '';
+			versions.textContent=[_('Installed version')+' '+(u.current || '—'),
+				latest && _('Latest release')+' '+latest,
+				u.time && date(u.time)].filter(Boolean).join(' · ');
+			const busy=u.state==='checking' || u.state==='installing';
+			check.style.display=busy?'none':'';
+			install.style.display=u.state==='available' && latest?'':'none';
+			updateSummary.textContent=updateLabels[u.state] || updateErrors[u.reason] || errors[u.reason] || errors.internal;
+			updateSummary.className=u.state==='error'?'tg-bad':u.state==='installed'?'tg-good':'';
+		}
 		function showStatus(s) {
+			showUpdate(s.update);
 			state.textContent=s.running?_('Running'):_('Stopped');
 			state.className=s.running?'tg-good':'tg-meta';
 			if (s.running && !s.available) state.textContent+=' · '+errors.lan;

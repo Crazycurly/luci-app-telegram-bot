@@ -4,17 +4,32 @@
 
 ## Build and verify
 
-Use Docker with Linux amd64 support, Bash, curl, Python 3, Node.js and GNU gettext. Start Docker and run from the repository root.
+Use Docker with Linux amd64 support, Bash, curl, OpenSSL, Python 3, Node.js and GNU gettext. Start Docker and run from the repository root.
 
 ```sh
 python3 scripts/check.py
-bash scripts/build.sh
-bash tests/run.sh
+bash scripts/test-build.sh
 ```
 
-The build script creates a disposable [OpenWrt SDK](https://github.com/openwrt/docker) container pinned to x86-64 25.12.7. It imports the SDK's matching base, packages and LuCI feed commits, builds host tools including `po2lmo`, then packages the scripts and assets as one `noarch` APK. The runtime dependencies remain in the router's feeds. A locally generated signing key is not a distribution trust anchor. The workflow runs on pull requests and manual dispatch and uploads `dist/` with the APK, SHA-256 file and test output. It does not publish releases.
+The test build uses a temporary key pair and a disposable copy of the package. Never distribute the resulting test packages. The [OpenWrt SDK](https://github.com/openwrt/docker) is pinned to x86-64 25.12.7. It imports matching feed commits, builds host tools including `po2lmo`, and packages the scripts and translations as one `noarch` APK.
 
-`tests/run.sh` verifies the OpenWrt root filesystem checksum and installs dependencies with apk. It runs the application in a fresh container with networking disabled. Only inside that disposable filesystem, the integration harness substitutes a LAN ubus object, arping and curl. Never run the inner test scripts directly on a router. The test bot and all network addresses are fixtures.
+## Signing and publishing
+
+The [workflow](../.github/workflows/build.yml) checks pull requests and pushes to `main` and supports manual dispatch. Pull requests, other branches, forks and published versions run the temporary-key tests. To release, increment `PKG_VERSION` or `PKG_RELEASE` in [Makefile](../Makefile), update both README examples and push to upstream `main`. The tag is `v<PKG_VERSION>-r<PKG_RELEASE>`. The workflow rejects older versions and stale commits. It never replaces an existing public release.
+
+The `apk-signing` GitHub environment only permits the `main` branch. Its `APK_SIGNING_KEY_B64` secret contains the Base64-encoded PEM of the dedicated P-256 private key. Keep an encrypted recovery copy outside the repository. Use a protected signing environment and limit who can modify workflows and push to `main`. Neither the SDK nor the testing container receives the signing key.
+
+`scripts/build.sh` creates the unsigned input, installer, public key and checksum in `dist/`. The signing step receives the secret on standard input and uses a pinned Alpine image with no network, a read-only filesystem and RAM-backed temporary storage. The signer accepts the unsigned SDK input after checking the build digest, then verifies the resulting APK against the checked-in public key and recomputes `SHA256SUMS`. All router-side installations enforce normal apk verification.
+
+`tests/run.sh` verifies the root filesystem digest, installs trusted dependencies and runs the signed package tests without networking. The tests exercise LuCI's package-manager wrapper, translation catalogs, RPC permissions, event handling, update verification and removal. Never run the inner test scripts on a live router. The container lacks procd, so its removal hook can log a missing service object.
+
+The tested APK is uploaded directly without ZIP compression. A separate job with write permission publishes the tested APK, `SHA256SUMS`, `telegram-bot.pem`, `install.sh` and `test-report.txt`. It downloads each asset again for byte comparison. For release recovery, fix a failed build before retrying. Review any existing draft or published tag before re-running a failed publication.
+
+## Trust and updates
+
+The public key in [keys](../root/usr/share/telegram-bot/keys/telegram-bot.pem) is embedded into the same installer inside and outside the APK. `--trust-only` registers it for LuCI uploads. The UCI defaults script also registers it when included in a firmware image. The project key is trusted system-wide by apk. The in-app updater additionally requires a signature from this specific key, validates the expected identity and permits only a newer, explicitly selected release. It takes no user-supplied URL and never sends bot credentials to GitHub.
+
+For a fork, generate a separate key pair, change the upstream repository references, replace the public PEM and update both README checksums before enabling releases. A key change requires an authenticated migration for existing routers. The installer refuses to overwrite a different key. If the key is compromised, stop signing, revoke the environment secret, remove trust in the old key on affected systems and verify the replacement out of band.
 
 ## Runtime
 

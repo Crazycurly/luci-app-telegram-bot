@@ -1,0 +1,96 @@
+#!/bin/sh
+# Generated for OpenWrt 25.12. Only the public verification key is embedded.
+set -eu
+export LC_ALL=C
+pkg=luci-app-telegram-bot
+releases=https://github.com/Crazycurly/luci-app-telegram-bot/releases
+target=/etc/apk/keys/telegram-bot.pem
+mode=${1:-install}
+fail() { echo "$2" >&2; exit "$1"; }
+
+case "$mode" in install|--trust-only|--check|--upgrade) ;; *) fail 10 'Invalid action.' ;; esac
+grep -qE "^DISTRIB_RELEASE='25[.]12([.]|')" /etc/openwrt_release &&
+	command -v apk >/dev/null || fail 10 'OpenWrt 25.12 with apk is required.'
+[ "$(id -u)" = 0 ] || fail 10 'Run as root on the router.'
+umask 077
+work=$(mktemp -d /tmp/telegram-install.XXXXXX)
+umask 022
+trap 'rm -rf "$work"' EXIT
+mkdir "$work/keys"
+key="$work/keys/telegram-bot.pem"
+cat >"$key" <<'PUBLIC_KEY'
+@PUBLIC_KEY@
+PUBLIC_KEY
+
+register_key() {
+	mkdir -p /etc/apk/keys
+	if [ ! -e "$target" ] && [ ! -L "$target" ]; then
+		# Never replace a key that the administrator installed separately.
+		( set -C; cat "$key" >"$target" ) || fail 11 'Cannot register the project key.'
+		chmod 644 "$target"
+	fi
+	[ ! -L "$target" ] && cmp -s "$key" "$target" ||
+		fail 11 'Conflicting project public key. Check /etc/apk/keys/telegram-bot.pem.'
+}
+
+fetch() {
+	curl -q -fsSL --proto '=https' --proto-redir '=https' --max-redirs 5 \
+		--connect-timeout 8 --max-time 45 --max-filesize "$1" -o "$2" "$3" ||
+		fail 12 'Cannot download the release over HTTPS.'
+}
+
+installed() {
+	apk info -v -e "$pkg" 2>/dev/null | sed -n "s/^$pkg-//p"
+}
+
+main() {
+	if [ "$mode" = --trust-only ]; then
+		register_key
+		echo 'Project public key registered.'
+		return
+	fi
+	if [ "$mode" = install ]; then
+		apk info -e luci-base >/dev/null || fail 10 'Install LuCI first.'
+		apk update && apk add curl ca-bundle iputils-arping ucode-mod-uloop ||
+			fail 16 'Check access to the official OpenWrt package feeds.'
+	fi
+
+	fetch 1024 "$work/sums" "$releases/latest/download/SHA256SUMS"
+	# Accept one canonical APK filename. Never follow a URL from metadata.
+	awk 'NR!=1 || $0 !~ /^[0-9a-f]+  luci-app-telegram-bot-[0-9]+[.][0-9]+[.][0-9]+-r[0-9]+[.]apk$/ ||
+	     length($1)!=64 || length($2)>80 {exit 1} END {if(NR!=1) exit 1}' "$work/sums" ||
+		fail 13 'Invalid release information.'
+	name=$(awk '{print $2}' "$work/sums")
+	version=${name#luci-app-telegram-bot-}
+	version=${version%.apk}
+	current=$(installed)
+	if [ "$mode" = --check ]; then
+		printf '%s\n' "$version"
+		if [ -n "$current" ] && [ "$(apk version -t "$current" "$version")" = '<' ]; then return; fi
+		exit 20
+	fi
+	if [ "$mode" = --upgrade ]; then
+		[ -n "$current" ] && [ "$version" = "${2:-}" ] &&
+			[ "$(apk version -t "$current" "$version")" = '<' ] ||
+			fail 14 'The release changed. Check for updates again.'
+	elif [ -n "$current" ] && [ "$(apk version -t "$current" "$version")" = '>' ]; then
+		fail 14 'A newer version is already installed.'
+	fi
+
+	file="$work/$name"
+	fetch 2097152 "$file" "$releases/download/v$version/$name"
+	(cd "$work" && sha256sum -c sums) || fail 15 'APK checksum mismatch.'
+	# Scope verification to this project even when other system keys are trusted.
+	apk verify --keys-dir "$work/keys" "$file" || fail 15 'Invalid project signature.'
+	apk adbdump "$file" >"$work/metadata" || fail 15 'Unreadable package.'
+	grep -Fxq "  name: $pkg" "$work/metadata" &&
+		grep -Fxq "  version: $version" "$work/metadata" &&
+		grep -Fxq '  arch: noarch' "$work/metadata" ||
+		fail 15 'Unexpected package identity.'
+	register_key
+	# apk performs the normal second verification with the router's trust store.
+	apk add "$file" || fail 16 'apk failed to install the package.'
+	[ "$(installed)" = "$version" ] || fail 16 'Installed version mismatch.'
+	echo "Installed $pkg $version. Refresh LuCI."
+}
+main "$@"

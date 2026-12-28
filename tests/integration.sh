@@ -25,7 +25,7 @@ uci commit rpcd
 ucode -e '
 	let bus=require("ubus").connect(), login=bus.call("session","login",{username:"tg_reader",password:""});
 	if (!login?.ubus_rpc_session) die("read-only login");
-	for (let method in ["settings","status","devices","logs","save","test","set_tracking"]) {
+	for (let method in ["settings","status","devices","logs","save","test","set_tracking","check_update","install_update"]) {
 		let access=bus.call("session","access",{
 			ubus_rpc_session:login.ubus_rpc_session, scope:"ubus", object:"luci.telegram_bot", function:method
 		});

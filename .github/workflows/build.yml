@@ -1,28 +1,149 @@
 name: OpenWrt 25.12 APK
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
   pull_request:
+
 permissions:
   contents: read
+
+concurrency:
+  group: apk-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
-  package:
+  check:
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      release: ${{ steps.version.outputs.release }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - run: sudo apt-get update && sudo apt-get install -y gettext
       - run: python3 scripts/check.py
-      - run: bash scripts/build.sh
-      - name: Test the packaged files in an isolated OpenWrt root filesystem
-        shell: bash
+      - name: Identify a new release on the upstream main branch
+        id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          version="$(sed -n 's/^PKG_VERSION:=//p' Makefile)-r$(sed -n 's/^PKG_RELEASE:=//p' Makefile)"
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+-r[0-9]+$ ]]
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          release=false
+          if [[ "$GITHUB_REPOSITORY" == Crazycurly/luci-app-telegram-bot && "$GITHUB_REF" == refs/heads/main && "$GITHUB_EVENT_NAME" != pull_request ]]; then
+            gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[].tag_name' > "$RUNNER_TEMP/tags"
+            if ! grep -Fxq "v$version" "$RUNNER_TEMP/tags"; then
+              newest=$(printf '%s\n' "v$version" | cat - "$RUNNER_TEMP/tags" | sort -V | tail -1)
+              test "$newest" = "v$version"
+              test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA"
+              release=true
+            fi
+          fi
+          echo "release=$release" >> "$GITHUB_OUTPUT"
+      - name: Build and test with a temporary signing key
+        if: steps.version.outputs.release != 'true'
+        run: bash scripts/test-build.sh
+
+  package:
+    needs: check
+    if: needs.check.outputs.release == 'true' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    environment: apk-signing
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build the OpenWrt APK and bootstrap installer
+        run: bash scripts/build.sh
+      - name: Sign the APK and verify the project signature
+        env:
+          APK_SIGNING_KEY_B64: ${{ secrets.APK_SIGNING_KEY_B64 }}
+        run: |
+          set -euo pipefail
+          test -n "$APK_SIGNING_KEY_B64"
+          printf '%s' "$APK_SIGNING_KEY_B64" | env -u APK_SIGNING_KEY_B64 bash scripts/sign.sh dist
+      - name: Test the signed APK through LuCI and the offline OpenWrt harness
         run: |
           set -eo pipefail
-          python3 scripts/check.py | tee dist/test-report.txt
-          bash tests/run.sh 2>&1 | tee -a dist/test-report.txt
-      - uses: actions/upload-artifact@v4
+          bash tests/run.sh 2>&1 | tee dist/test-report.txt
+      - name: Upload the installable APK directly
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: luci-app-telegram-bot-openwrt-25.12
-          path: dist/
+          path: dist/luci-app-telegram-bot-${{ needs.check.outputs.version }}.apk
+          archive: false
           if-no-files-found: error
+      - name: Upload installer, key, checksum and verification log
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: verification-files
+          path: |
+            dist/install.sh
+            dist/SHA256SUMS
+            dist/telegram-bot.pem
+            dist/test-report.txt
+          if-no-files-found: error
+
+  publish:
+    needs: [check, package]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.check.outputs.version }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: verification-files
+          path: release
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: luci-app-telegram-bot-${{ needs.check.outputs.version }}.apk
+          path: release
+      - name: Publish the tested bytes on GitHub Releases
+        working-directory: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          package="luci-app-telegram-bot-$VERSION.apk"
+          test -s "$package"
+          sha256sum -c SHA256SUMS
+          grep -q '^PASS LuCI upload' test-report.txt
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA"
+          base="https://github.com/$GITHUB_REPOSITORY/releases/download/v$VERSION"
+          cat >notes.md <<EOF
+          **OpenWrt 25.12** · [English guide](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_SHA/README.md) · [繁體中文說明](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_SHA/README.zh-TW.md)
+
+          [Download the signed APK / 下載已簽章的 APK]($base/$package)
+
+          For a first installation, verify the installer and run it as root on the router. The installer registers this project's APK signing key system-wide. Future updates can use LuCI → Telegram Notifications → Updates.
+          初次安裝請先核對安裝檔，再於路由器以 root 執行。安裝程式會將專案公鑰加入系統信任清單，日後可用 LuCI「Telegram 推播 → 更新」升級。
+
+          ~~~sh
+          cd /tmp &&
+          wget -O telegram-install.sh "$base/install.sh" &&
+          echo "$(sha256sum install.sh | cut -d' ' -f1)  telegram-install.sh" | sha256sum -c - &&
+          sh telegram-install.sh
+          ~~~
+
+          SHA-256
+
+          ~~~text
+          $(sha256sum "$package")
+          $(sha256sum telegram-bot.pem)
+          $(sha256sum install.sh)
+          ~~~
+          EOF
+          gh release create "v$VERSION" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "Telegram Notifications v$VERSION" --notes-file notes.md --latest \
+            "$package" SHA256SUMS telegram-bot.pem install.sh test-report.txt
+          gh release download "v$VERSION" --repo "$GITHUB_REPOSITORY" --dir downloaded
+          for file in "$package" SHA256SUMS telegram-bot.pem install.sh test-report.txt; do
+            cmp "$file" "downloaded/$file"
+          done
+          echo "PASS all five release assets match the verified build"

@@ -12,17 +12,28 @@
 
 適用於已安裝 LuCI、提供本機 DHCP 並可直接存取區域網路的 OpenWrt 25.12 主路由。套件不限定處理器架構，測試環境為 OpenWrt 25.12.7 x86-64。其他韌體分支及旁路由不在支援範圍內。
 
-可依[開發指南](docs/development.md)自行建置，或從可信任的建置取得 APK 及 `SHA256SUMS`。將兩個檔案複製到路由器的 `/tmp`，並向可信任來源核對校驗碼。SDK 使用本機簽章金鑰，請只對已確認來源及校驗碼的本機 APK 使用 `--allow-untrusted`。
+### 首次安裝
+
+[下載最新版簽章 APK 和安裝程式](https://github.com/Crazycurly/luci-app-telegram-bot/releases/latest)
+
+在路由器以 root 執行下列指令。指令會先核對安裝程式的 SHA-256。安裝程式會透過 OpenWrt 安裝相依套件，用內嵌的專案公鑰驗證最新 APK，註冊公鑰並交給系統套件管理器安裝。先前的未簽章 1.0.0 也可用此方式升級。
 
 ```sh
-cd /tmp
-sha256sum -c SHA256SUMS &&
-apk update &&
-apk add curl ca-bundle iputils-arping ucode-mod-uloop &&
-apk add --no-network --allow-untrusted ./luci-app-telegram-bot-1.0.0-r1.apk
+cd /tmp &&
+wget -O telegram-install.sh https://github.com/Crazycurly/luci-app-telegram-bot/releases/download/v1.1.0-r1/install.sh &&
+echo "0174294082825fc3a2d0477127ee13e2069ced569322146bc672b882a6c65eab  telegram-install.sh" | sha256sum -c - &&
+sh telegram-install.sh
 ```
 
-重新整理 LuCI，開啟**服務 → Telegram 推播**。安裝後預設停用。套件已內含本外掛的繁中翻譯，其他 LuCI 頁面如需繁中，可另裝 `luci-i18n-base-zh-tw`。
+**信任範圍**　apk 會在整台路由器信任 `/etc/apk/keys/telegram-bot.pem`，包括由同一把金鑰簽署的其他套件。執行前請先確認[安裝程式範本](scripts/installer.sh.in)和[專案公鑰](root/usr/share/telegram-bot/keys/telegram-bot.pem)。若已存在同名但內容不同的公鑰，安裝會停止。公鑰檔的 SHA-256 為 `08ac1ff01738eed3586c61a898eda2a112f026e6d972f412f73486e8ef296999`。
+
+若偏好手動上傳，把上面最後一行換成 `sh telegram-install.sh --trust-only`，再更新 LuCI 的套件清單。開啟「系統 → 軟體套件 → 上傳套件」，選取 Release 或正式發布工作流程中的 `.apk`。上傳 ZIP 會出現格式錯誤，未簽章或金鑰尚未受信任則會出現簽章錯誤。
+
+### 更新
+
+開啟「服務 → Telegram 推播 → 更新」，按「檢查更新」，確認版號後按「安裝更新」。只有手動操作時才會向 GitHub 查詢。更新程式會驗證版本、SHA-256、套件身分和專案簽章。若版本低於已安裝版本，或檢查後發布版本有變動，程式會停止。設定和已知裝置清單會保留。安裝完成後請重新整理 LuCI。公鑰註冊後也可繼續手動上傳 APK。
+
+首次安裝完成後請重新整理 LuCI。全新安裝預設停用推播。外掛已內含繁中翻譯，其他 LuCI 頁面如需繁中，可另裝 `luci-i18n-base-zh-tw`。
 
 ## 連接聊天室
 
@@ -68,7 +79,7 @@ NAS 已離線。
 | 未收到 IP 或登入通知 | 確認邏輯介面或外查來源，並用 `logread` 檢查 LuCI 或 Dropbear 的標準訊息。特殊格式或短時間大量日誌可能漏報。 |
 | 服務已停止 | 檢查 `/etc/init.d/telegram_bot status`、`logread`、啟用開關和已儲存的憑證。 |
 
-更新時依安裝步驟操作，將檔名改為新版 APK。移除前請先清除 Token，再執行 `apk del luci-app-telegram-bot`。移除後 `/etc/telegram-bot/` 可能保留私人資料，轉讓路由器前請檢查。
+移除前請先清除 Token，再執行 `apk del luci-app-telegram-bot`。移除後 `/etc/telegram-bot/` 可能保留私人資料，轉讓路由器前請檢查。若要撤銷信任，請先確認沒有其他軟體使用該金鑰，再於解除安裝後移除 `/etc/apk/keys/telegram-bot.pem`。
 
 [建置、測試與新增語言](docs/development.md) · [驗收清單](docs/acceptance.md)
 

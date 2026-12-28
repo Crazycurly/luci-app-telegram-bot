@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-test -f dist/SHA256SUMS
+artifacts=$(cd "${1:-dist}" && pwd)
+test -f "$artifacts/SHA256SUMS"
 tmp=$(mktemp -d)
 image="telegram-openwrt-test:$$"
 deps="telegram-deps-$$"
@@ -25,25 +26,5 @@ docker create --platform linux/amd64 --name "$deps" "$image" sh -ec 'apk update 
 docker start -a "$deps"
 test "$(docker inspect -f '{{.State.ExitCode}}' "$deps")" = 0
 docker commit "$deps" "$image-ready" >/dev/null
-docker run --platform linux/amd64 --rm --network none -v "$PWD:/src:ro" \
-    -e TELEGRAM_OFFLINE_TEST=1 "$image-ready" sh -ec '
-	cd /src/dist
-	sha256sum -c SHA256SUMS
-	pkg=$(awk "NR==1 {print \$2}" SHA256SUMS)
-	mkdir -p /var/run/ubus /tmp/run /tmp/lock
-	ubusd &
-	sleep 1
-	logd >/tmp/logd.log 2>&1 &
-	apk add --no-network --allow-untrusted "./$pkg"
-	rpcd -s /var/run/ubus/ubus.sock >/tmp/rpcd.log 2>&1 &
-	sleep 1
-	ucode /src/tests/unit.uc
-	sh /src/tests/locales.sh
-	sh /src/tests/integration.sh
-	apk add --no-network --allow-untrusted "./$pkg"
-	test -f /etc/telegram-bot/known.json
-	test "$(uci get telegram_bot.main.enabled)" = 1
-	apk del --no-network luci-app-telegram-bot
-	test ! -f /usr/share/telegram-bot/service.uc
-	echo "PASS package installation, settings retention and removal"
-	'
+docker run --platform linux/amd64 --rm --network none -v "$PWD:/src:ro" -v "$artifacts:/artifacts:ro" \
+    -e TELEGRAM_OFFLINE_TEST=1 "$image-ready" sh /src/tests/package.sh
