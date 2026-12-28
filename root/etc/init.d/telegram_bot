@@ -1,0 +1,29 @@
+#!/bin/sh /etc/rc.common
+START=98
+STOP=10
+USE_PROCD=1
+
+boot() {
+	# The procd instance retains this flag across respawns. boot_id deduplicates them.
+	TELEGRAM_BOOT=1
+	start
+}
+
+start_service() {
+	config_load telegram_bot
+	local enabled
+	config_get_bool enabled main enabled 0
+	[ "$enabled" = 1 ] || return 0
+	procd_open_instance
+	procd_set_param command /usr/bin/ucode -g 1000 /usr/share/telegram-bot/service.uc
+	[ "$TELEGRAM_BOOT" = 1 ] && procd_append_param command boot
+	procd_set_param file /etc/config/telegram_bot /etc/telegram-bot/token
+	procd_set_param respawn 3600 5 5
+	procd_set_param stdout 0
+	procd_set_param stderr 1
+	procd_close_instance
+}
+
+service_triggers() {
+	procd_add_reload_trigger telegram_bot
+}

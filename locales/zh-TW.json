@@ -1,0 +1,19 @@
+{
+  "timestamp": "{year}-{month}-{day} {hour}:{minute}:{second}",
+  "test": "來自 {router} 的測試通知。",
+  "boot": "路由器已開機，網路已就緒。",
+  "ip_interface": "介面 IPv{family} 已變更\n{old} → {value}",
+  "ip_public": "公網 IPv{family} 已變更\n{old} → {value}",
+  "login": "{ip} 成功登入 {service}。",
+  "failures": "{service} 連續登入失敗，來源 {ip}。\n{seconds} 秒內共失敗 {count} 次。",
+  "initial": "已建立裝置清單，共 {count} 台。",
+  "initial_one": "已建立裝置清單，共 {count} 台。",
+  "more": "另有 {count} 台，請到 LuCI 查看完整清單。",
+  "new": "發現新裝置：{name}\n{ip} · {mac}",
+  "offline": "{name} 已離線。\n{ip} · {mac}",
+  "online": "{name} 已恢復上線。\n{ip} · {mac}",
+  "daily": "每日狀態摘要\n運作時間：{days} 天 {hours} 小時 {minutes} 分鐘{network}\n在線：{visible} 台 · 追蹤：{total} 台\n追蹤中在線：{up} 台 · 離線：{down} 台 · 未知：{unknown} 台",
+  "unknown": "資料不可用",
+  "interface": "介面 IPv{family}：{ip}",
+  "public": "公網 IPv{family}：{ip}"
+}

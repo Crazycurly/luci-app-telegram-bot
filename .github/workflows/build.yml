@@ -1,0 +1,28 @@
+name: OpenWrt 25.12 APK
+on:
+  workflow_dispatch:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: sudo apt-get update && sudo apt-get install -y gettext
+      - run: python3 scripts/check.py
+      - run: bash scripts/build.sh
+      - name: Test the packaged files in an isolated OpenWrt root filesystem
+        shell: bash
+        run: |
+          set -eo pipefail
+          python3 scripts/check.py | tee dist/test-report.txt
+          bash tests/run.sh 2>&1 | tee -a dist/test-report.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: luci-app-telegram-bot-openwrt-25.12
+          path: dist/
+          if-no-files-found: error

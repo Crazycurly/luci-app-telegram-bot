@@ -1,0 +1,14 @@
+[
+  {
+    "code": "en",
+    "name": "English",
+    "readme": "README.md"
+  },
+  {
+    "code": "zh-TW",
+    "name": "繁體中文",
+    "readme": "README.zh-TW.md",
+    "po": "zh_Hant",
+    "lmo": "zh-tw"
+  }
+]

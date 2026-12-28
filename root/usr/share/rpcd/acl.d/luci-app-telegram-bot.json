@@ -1,0 +1,11 @@
+{
+	"luci-app-telegram-bot": {
+		"description": "Manage Telegram notifications",
+		"read": {
+			"ubus": { "luci.telegram_bot": [ "settings", "status", "devices", "logs" ] }
+		},
+		"write": {
+			"ubus": { "luci.telegram_bot": [ "save", "test", "set_tracking" ] }
+		}
+	}
+}

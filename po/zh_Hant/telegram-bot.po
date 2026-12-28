@@ -1,0 +1,305 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: luci-app-telegram-bot 1.0.0\n"
+"PO-Revision-Date: 2026-12-28 00:00+0000\n"
+"Last-Translator: Telegram Notifications contributors\n"
+"Language-Team: Traditional Chinese\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: zh_Hant\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+msgid "Accepted by Telegram"
+msgstr "Telegram 已接受"
+
+msgid "Action"
+msgstr "操作"
+
+msgid "Address source unavailable. Keeping the previous address."
+msgstr "無法取得位址，保留上次結果。"
+
+msgid "Address sources"
+msgstr "位址來源"
+
+msgid "Alert language"
+msgstr "推播語言"
+
+msgid "Alerts"
+msgstr "通知規則"
+
+msgid "Alias"
+msgstr "別名"
+
+msgid "All Telegram messages use this language, independently of LuCI."
+msgstr "所有 Telegram 訊息使用此語言，不受 LuCI 介面影響。"
+
+msgid "An external provider sees your public IP. No bot credentials are sent."
+msgstr "外部服務會取得公網 IP，不會收到 Bot 憑證。"
+
+msgid "Bot token"
+msgstr "Bot Token"
+
+msgid "Chat ID"
+msgstr "Chat ID"
+
+msgid "Check the MAC address and device alias."
+msgstr "請檢查 MAC 位址和裝置別名。"
+
+msgid "Check the bot token."
+msgstr "請檢查 Bot Token。"
+
+msgid "Check the destination chat and start the bot first."
+msgstr "請檢查聊天室，並先與機器人開始對話。"
+
+msgid "Check the router clock and trusted certificates."
+msgstr "請檢查路由器時間與信任憑證。"
+
+msgid "Configured · Hidden"
+msgstr "已設定 · 不顯示原值"
+
+msgid "Could not apply service settings."
+msgstr "無法套用服務設定。"
+
+msgid "Could not save settings."
+msgstr "無法儲存設定。"
+
+msgid "Counted separately for each service and source IP."
+msgstr "依服務和來源 IP 分別統計。"
+
+msgid "Daily report"
+msgstr "每日狀態摘要"
+
+msgid "Delivery unconfirmed"
+msgstr "送達未確認"
+
+msgid "Details"
+msgstr "詳細資料"
+
+msgid "Detection and schedule"
+msgstr "偵測與排程"
+
+msgid "Device check interval (seconds)"
+msgstr "裝置檢查間隔（秒）"
+
+msgid "Device check unavailable. Check interface and permissions."
+msgstr "無法檢查裝置，請確認介面與權限。"
+
+msgid "Device saved."
+msgstr "已儲存裝置。"
+
+msgid "Device status changes"
+msgstr "裝置上線與離線"
+
+msgid "Device"
+msgstr "裝置"
+
+msgid "Devices"
+msgstr "裝置追蹤"
+
+msgid "Disable notifications before removing the token."
+msgstr "清除前請先停用推播。"
+
+msgid "Enable notifications"
+msgstr "啟用推播"
+
+msgid "Event"
+msgstr "事件"
+
+msgid "External lookup interval (seconds)"
+msgstr "外部查詢間隔（秒）"
+
+msgid "Failed alerts are logged locally and never resent."
+msgstr "推播失敗只留本機紀錄，不會補送。"
+
+msgid "Failed attempts"
+msgstr "登入失敗次數"
+
+msgid "Failed"
+msgstr "失敗"
+
+msgid "IP address changes"
+msgstr "IP 位址變更"
+
+msgid "Initial device list"
+msgstr "首次裝置摘要"
+
+msgid "Internal error."
+msgstr "內部錯誤。"
+
+msgid "Invalid setting"
+msgstr "設定無效"
+
+msgid "LAN data unavailable. Check the network name."
+msgstr "無法取得區域網路資料，請檢查網路名稱。"
+
+msgid "LAN network"
+msgstr "區域網路名稱"
+
+msgid "Language unavailable. Using English."
+msgstr "語言資源無法使用，將顯示英文。"
+
+msgid "Last test"
+msgstr "最近測試"
+
+msgid "Leave blank to keep the saved token."
+msgstr "留白會保留已儲存的 Token。"
+
+msgid "Local interface"
+msgstr "本機介面"
+
+msgid "Local storage unavailable."
+msgstr "本機儲存空間無法使用。"
+
+msgid "Log"
+msgstr "推播日誌"
+
+msgid "Manage Telegram notifications"
+msgstr "管理 Telegram 推播"
+
+msgid "Message too long."
+msgstr "訊息過長。"
+
+msgid "Network unreachable. Check DNS and the WAN connection."
+msgstr "無法連線，請檢查 DNS 和 WAN 連線。"
+
+msgid "Network"
+msgstr "網路"
+
+msgid "New device discovery"
+msgstr "新裝置通知"
+
+msgid "New device"
+msgstr "新裝置"
+
+msgid "No confirmation received. The event will not be resent."
+msgstr "未收到送達確認，這筆事件不會重送。"
+
+msgid "No devices recorded yet."
+msgstr "尚無裝置紀錄。"
+
+msgid "No events recorded yet."
+msgstr "尚無事件紀錄。"
+
+msgid "Not configured"
+msgstr "尚未設定"
+
+msgid "Off"
+msgstr "關閉"
+
+msgid "Offline"
+msgstr "離線"
+
+msgid "One private chat or group. All members will see sign-in sources and device addresses."
+msgstr "只支援一個私訊或群組。所有成員都能看見登入來源和裝置位址。"
+
+msgid "Online"
+msgstr "在線"
+
+msgid "Only tracked devices send status alerts."
+msgstr "只有勾選追蹤的裝置會傳送上線與離線提醒。"
+
+msgid "Refresh"
+msgstr "重新整理"
+
+msgid "Remove saved token"
+msgstr "清除已儲存的 Token"
+
+msgid "Repeated sign-in failures"
+msgstr "連續登入失敗"
+
+msgid "Report time (router time)"
+msgstr "摘要時間（路由器當地時間）"
+
+msgid "Result"
+msgstr "傳送結果"
+
+msgid "Router name"
+msgstr "路由器名稱"
+
+msgid "Router startup"
+msgstr "路由器開機"
+
+msgid "Running"
+msgstr "服務運作中"
+
+msgid "Save & Apply"
+msgstr "儲存並套用"
+
+msgid "Save a valid bot token and chat ID first."
+msgstr "請先儲存有效的 Bot Token 和 Chat ID。"
+
+msgid "Save changes before testing."
+msgstr "請先儲存變更再測試。"
+
+msgid "Save changes in Settings first."
+msgstr "請先儲存基本設定的變更。"
+
+msgid "Save"
+msgstr "儲存"
+
+msgid "Send test message"
+msgstr "傳送測試訊息"
+
+msgid "Sending…"
+msgstr "傳送中…"
+
+msgid "Service busy."
+msgstr "服務忙碌中。"
+
+msgid "Service"
+msgstr "服務"
+
+msgid "Settings saved."
+msgstr "已儲存設定。"
+
+msgid "Settings"
+msgstr "基本設定"
+
+msgid "Sign-in window (seconds)"
+msgstr "登入統計時間（秒）"
+
+msgid "Status"
+msgstr "狀態"
+
+msgid "Stopped"
+msgstr "已停止"
+
+msgid "Successful sign-ins"
+msgstr "登入成功"
+
+msgid "System log unavailable."
+msgstr "無法讀取系統日誌。"
+
+msgid "Telegram Notifications"
+msgstr "Telegram 推播"
+
+msgid "Telegram rate limit reached."
+msgstr "已達 Telegram 的傳送頻率限制。"
+
+msgid "Test message"
+msgstr "測試訊息"
+
+msgid "The bot cannot post to this chat."
+msgstr "機器人無法在這個聊天室發言。"
+
+msgid "The first missed response triggers an alert. Sleeping devices may appear offline."
+msgstr "第一次無回應就通知。休眠裝置可能被判定為離線。"
+
+msgid "Time"
+msgstr "時間"
+
+msgid "Track"
+msgstr "追蹤"
+
+msgid "Unable to complete the request."
+msgstr "無法完成要求。"
+
+msgid "Unavailable"
+msgstr "資料不可用"
+
+msgid "Unexpected Telegram response."
+msgstr "Telegram 回應異常。"
+
+msgid "Use hostname"
+msgstr "使用主機名稱"

@@ -1,0 +1,19 @@
+{
+  "timestamp": "{year}-{month}-{day} {hour}:{minute}:{second}",
+  "test": "Test notification from {router}.",
+  "boot": "Router started. Network ready.",
+  "ip_interface": "Interface IPv{family} changed\n{old} → {value}",
+  "ip_public": "Public IPv{family} changed\n{old} → {value}",
+  "login": "Successful {service} sign-in from {ip}.",
+  "failures": "Repeated {service} sign-in failures from {ip}.\nAttempts: {count} · Window: {seconds}s",
+  "initial": "Initial device list · {count} devices",
+  "initial_one": "Initial device list · {count} device",
+  "more": "{count} more — see LuCI for the full list.",
+  "new": "New device: {name}\n{ip} · {mac}",
+  "offline": "{name} is offline.\n{ip} · {mac}",
+  "online": "{name} is back online.\n{ip} · {mac}",
+  "daily": "Daily report\nUptime: {days}d {hours}h {minutes}m{network}\nOnline: {visible} · Tracked: {total}\nTracked online: {up} · Offline: {down} · Unknown: {unknown}",
+  "unknown": "Unavailable",
+  "interface": "Interface IPv{family}: {ip}",
+  "public": "Public IPv{family}: {ip}"
+}

@@ -1,0 +1,7 @@
+/dist/
+/build/
+*.lmo
+*.apk
+*.pyc
+__pycache__/
+.DS_Store

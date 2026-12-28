@@ -1,0 +1,8 @@
+#!/bin/sh
+# Only fresh leases count. Renewals, removals and replayed leases are not arrivals.
+if [ "$ACTION" = add ] && [ -n "$MACADDR" ] && [ -n "$IPADDR" ]; then
+	case "$MACADDR$IPADDR" in
+		*[!a-fA-F0-9.:]*) ;;
+		*) ubus send telegram_bot.lease "{\"mac\":\"$MACADDR\",\"ip\":\"$IPADDR\"}" ;;
+	esac
+fi
